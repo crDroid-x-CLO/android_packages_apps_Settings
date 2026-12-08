@@ -117,6 +117,7 @@
         android:fragment="com.android.settings.network.AdaptiveConnectivitySettings"
         android:key="adaptive_connectivity"
         android:title="@string/adaptive_connectivity_title"
+        android:icon="@drawable/ic_adaptive_connectivity"
         android:summary="@string/summary_placeholder"
         android:order="25"
         settings:controller="com.android.settings.network.AdaptiveConnectivityPreferenceController"/>
@@ -124,6 +125,7 @@
     <Preference
         android:key="cellular_security_network_internet"
         android:title="@string/cellular_security_title"
+        android:icon="@drawable/ic_cellular_security"
         android:summary="@string/cellular_security_summary"
         android:order="30"
         settings:controller="com.android.settings.network.CellularSecurityPreferenceController"/>

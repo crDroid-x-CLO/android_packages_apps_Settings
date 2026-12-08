@@ -98,6 +98,12 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
     static final String KEY_WIFI_HOTSPOT_SPEED = "wifi_hotspot_speed";
     @VisibleForTesting
     static final String KEY_INSTANT_HOTSPOT = "wifi_hotspot_instant";
+    @VisibleForTesting
+    static final String KEY_WIFI_TETHER_CLIENT_MANAGER =
+            WifiTetherClientManagerPreferenceController.PREF_KEY;
+    @VisibleForTesting
+    static final String KEY_WIFI_TETHER_HIDDEN_SSID =
+            WifiTetherHiddenSsidPreferenceController.PREF_KEY;
 
     @VisibleForTesting
     SettingsMainSwitchBar mMainSwitchBar;
@@ -113,6 +119,9 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
     WifiTetherSecurityPreferenceController mSecurityPreferenceController;
     @VisibleForTesting
     WifiTetherAutoOffPreferenceController mWifiTetherAutoOffPreferenceController;
+    private WifiTetherClientManagerPreferenceController mClientPrefController;
+    @VisibleForTesting
+    WifiTetherHiddenSsidPreferenceController mHiddenSsidPrefController;
 
     private WifiManager mWifiManager;
     @VisibleForTesting
@@ -237,6 +246,8 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
 // QTI_BEGIN: 2021-05-18: WLAN: Revert "Smart Router settings UI changes"
         mApBandPreferenceController = use(WifiTetherApBandPreferenceController.class);
 // QTI_END: 2021-05-18: WLAN: Revert "Smart Router settings UI changes"
+        mClientPrefController = use(WifiTetherClientManagerPreferenceController.class);
+        mHiddenSsidPrefController = use(WifiTetherHiddenSsidPreferenceController.class);
     }
 
     @Override
@@ -326,7 +337,8 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
 // QTI_END: 2021-05-18: WLAN: Revert "Smart Router settings UI changes"
         controllers.add(
                 new WifiTetherAutoOffPreferenceController(context, KEY_WIFI_TETHER_AUTO_OFF));
-
+        controllers.add(new WifiTetherClientManagerPreferenceController(context, listener));
+        controllers.add(new WifiTetherHiddenSsidPreferenceController(context, listener));
         return controllers;
     }
 
@@ -406,8 +418,7 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
         SoftApConfiguration.Builder configBuilder = new SoftApConfiguration.Builder(currentConfig);
         if (!isCatalystEnabled()) {
             configBuilder.setSsid(mSSIDPreferenceController.getSSID());
-            configBuilder.setAutoShutdownEnabled(
-                    mWifiTetherAutoOffPreferenceController.isEnabled());
+            mWifiTetherAutoOffPreferenceController.updateConfig(configBuilder);
         }
         int securityType =
                 mWifiTetherViewModel.isSpeedFeatureAvailable()
@@ -419,7 +430,6 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
                  && securityType == SoftApConfiguration.SECURITY_TYPE_WPA3_OWE_TRANSITION) {
             securityType = SoftApConfiguration.SECURITY_TYPE_WPA3_OWE;
         }
-
 // QTI_END: 2022-10-06: WLAN: HotSpot: Use OWE only mode with 6GHz band option
 // QTI_BEGIN: 2021-07-13: WLAN: Softap: Add support for OWE Security for Softap Configuration.
         if (securityType == SoftApConfiguration.SECURITY_TYPE_OPEN
@@ -459,6 +469,8 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
             configBuilder.setBand(mApBandPreferenceController.getBandIndex());
         }
 // QTI_END: 2021-07-13: WLAN: Softap: Add support for Dual Band (2G+5G) configuration from UI
+        mClientPrefController.updateConfig(configBuilder);
+        configBuilder.setHiddenSsid(mHiddenSsidPrefController.isHiddenSsidEnabled());
         return configBuilder.build();
     }
 
@@ -466,6 +478,7 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
         if (!isCatalystEnabled()) {
             use(WifiTetherSSIDPreferenceController.class)
                     .updateDisplay();
+            use(WifiTetherAutoOffPreferenceController.class).updateDisplay();
         }
 // QTI_BEGIN: 2021-05-18: WLAN: Revert "Smart Router settings UI changes"
         use(WifiTetherSecurityPreferenceController.class)
@@ -475,6 +488,7 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
         use(WifiTetherApBandPreferenceController.class)
                 .updateDisplay();
 // QTI_END: 2021-05-18: WLAN: Revert "Smart Router settings UI changes"
+        use(WifiTetherHiddenSsidPreferenceController.class).updateDisplay();
     }
 
     @Override
@@ -518,6 +532,8 @@ public class WifiTetherSettings extends RestrictedDashboardFragment
                 keys.add(KEY_WIFI_TETHER_AUTO_OFF);
                 keys.add(KEY_WIFI_TETHER_NETWORK_AP_BAND);
                 keys.add(KEY_WIFI_TETHER_MAXIMIZE_COMPATIBILITY);
+                keys.add(KEY_WIFI_TETHER_CLIENT_MANAGER);
+                keys.add(KEY_WIFI_TETHER_HIDDEN_SSID);
                 keys.add(KEY_WIFI_HOTSPOT_SPEED);
                 keys.add(KEY_INSTANT_HOTSPOT);
             } else {
